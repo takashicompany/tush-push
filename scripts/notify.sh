@@ -39,6 +39,16 @@ if is_codex_exec_ancestor; then
     exit 0
 fi
 
+# コマンドとして起動された Claude Code（`claude -p` / `--print`。画面を持たない使い捨ての実行）からの呼び出しも通知しない。
+# スクリプトが `claude -p` を繰り返し起動すると、1回終わるごとに Stop が来て通知が大量に届いてしまうため。
+# Claude Code はフックに CLAUDE_CODE_ENTRYPOINT を渡し、画面のある起動では cli、-p では sdk-cli になる（Agent SDK も sdk-*）。
+# Codex のフックでは見ない（-p の Claude から起動された Codex は値を引き継ぎうるため）。
+if [ "${TUSH_PUSH_RUNTIME:-}" != "codex" ]; then
+    case "${CLAUDE_CODE_ENTRYPOINT:-}" in
+        sdk-*) exit 0 ;;
+    esac
+fi
+
 # 認証情報の設定ファイル
 CONFIG_FILE="$HOME/.config/tush-push/config.json"
 
